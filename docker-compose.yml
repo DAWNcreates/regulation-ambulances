@@ -1,0 +1,71 @@
+# Pile locale : l'API et les trois dorsaux d'observabilité qu'elle utilise.
+#   API        http://localhost:8000/docs
+#   Prometheus http://localhost:9090
+#   Grafana    http://localhost:3000   (anonymous viewer access)
+#   Jaeger     http://localhost:16686
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ambulance-dispatch:local
+    container_name: ambulance-api
+    ports:
+      # Le port hôte est surchargeable pour cohabiter avec d'autres projets
+      # déjà liés au port par défaut. Voir .env.example.
+      - "${API_PORT:-8000}:8000"
+    environment:
+      OTEL_SERVICE_NAME: ambulance-dispatch
+      SERVICE_VERSION: "1.0.0"
+      # Jaeger all-in-one accepte OTLP/HTTP directement : pas de collecteur séparé.
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      LOG_LEVEL: INFO
+    depends_on:
+      jaeger:
+        condition: service_started
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: ambulance-prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=6h
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: ambulance-grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      # Démo locale uniquement : accès anonyme pour ouvrir le tableau de bord
+      # sans authentification.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.65.0
+    container_name: ambulance-jaeger
+    ports:
+      - "${JAEGER_UI_PORT:-16686}:16686"   # interface web
+      - "${JAEGER_OTLP_PORT:-4318}:4318"     # réception OTLP/HTTP
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    restart: unless-stopped
