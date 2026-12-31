@@ -9,3 +9,8 @@
 10027	IGNORE	Fuite d'information (commentaires suspects) - correspond au texte OpenAPI
 10096	IGNORE	Horodatage exposé - created_at est volontairement public
 10109	IGNORE	Application web moderne - heuristique, pas une vulnérabilite pour une API
+6	WARN	Traversée de répertoires - faux positif : l'API ne lit aucun fichier, elle renvoie l'indicatif reçu
+40012	FAIL	XSS réfléchi
+40018	FAIL	Injection SQL
+90019	FAIL	Injection de code côté serveur
+90020	FAIL	Injection de commandes système
