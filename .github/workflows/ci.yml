@@ -193,3 +193,60 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
+
+  # ------------------------------------------------------------- 4. DAST
+  dast:
+    name: DAST (OWASP ZAP)
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire et démarrer l'API
+        run: |
+          docker build -t ambulance-dispatch:dast .
+          docker run -d --name dast-target -p 8000:8000 ambulance-dispatch:dast
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/health && break || sleep 1
+          done
+
+      - name: Injecter des données pour que ZAP voie de vraies réponses
+        run: |
+          curl -fsS -X POST http://127.0.0.1:8000/ambulances \
+            -H 'Content-Type: application/json' \
+            -d '{"callsign":"AMB-01","base":"Ariana"}'
+          curl -fsS -X POST http://127.0.0.1:8000/calls \
+            -H 'Content-Type: application/json' \
+            -d '{"patient":"Hedi","location":"Kram","priority":"critical"}'
+
+      # zap-api-scan pilote l'analyse depuis la spécification OpenAPI : tous
+      # les endpoints documentés sont sondés, pas seulement ceux qu'un robot
+      # d'exploration découvre au hasard.
+      - name: Analyse ZAP de l'API
+        run: |
+          mkdir -p reports && chmod 777 reports
+          cp .zap/rules.tsv reports/rules.tsv
+          docker run --rm --network host \
+            -v "${{ github.workspace }}/reports:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-api-scan.py \
+              -t http://127.0.0.1:8000/openapi.json -f openapi \
+              -c rules.tsv \
+              -r zap-report.html -w zap-report.md -J zap-report.json \
+              -I
+
+      - name: Afficher la synthèse ZAP
+        if: always()
+        run: cat reports/zap-report.md || echo "aucun rapport markdown produit"
+
+      - name: Publier les rapports ZAP
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport-dast-zap
+          path: reports/
+          retention-days: 7
+
+      - name: Arrêter la cible
+        if: always()
+        run: docker rm -f dast-target || true
