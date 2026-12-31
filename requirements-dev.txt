@@ -1,0 +1,9 @@
+-r requirements.txt
+
+# Test + lint + security tooling used by CI.
+pytest==9.0.1
+pytest-cov==7.0.0
+httpx==0.28.1
+ruff==0.14.6
+bandit[toml]==1.9.2
+pip-audit==2.9.0

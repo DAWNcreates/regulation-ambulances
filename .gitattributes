@@ -1,0 +1,10 @@
+# Normalise les fins de ligne : LF dans le depot pour tout le texte.
+# Important pour les fichiers consommes par des outils Linux (Dockerfile,
+# workflows) et pour .zap/rules.tsv, dont l'analyse par colonnes supporte
+# mal un CR final.
+* text=auto eol=lf
+
+# Binaires : jamais de conversion.
+*.png binary
+*.jpg binary
+*.pdf binary

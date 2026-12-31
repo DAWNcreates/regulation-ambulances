@@ -1,0 +1,28 @@
+[project]
+name = "ambulance-dispatch"
+version = "1.0.0"
+description = "API REST de régulation et de planification des ambulances"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --cov=app --cov-report=term-missing --cov-report=xml"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# E/F pycodestyle+pyflakes, I ordre des imports, B bugbear, UP pyupgrade, S bandit
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]  # les assertions sont la raison d'être d'un test
+# Un générateur de trafic veut de la variété, pas de l'aléa cryptographique ;
+# la démo utilise des assertions pour prouver la règle de priorité en vrai.
+"scripts/*" = ["S101", "S311"]
+
+[tool.bandit]
+# scripts/ est un utilitaire de développement, exclu de l'image et du périmètre
+# SAST de la CI, qui n'analyse que le paquet déployé (app/).
+exclude_dirs = [".venv", "tests", "scripts", "build", "dist"]

@@ -1,0 +1,114 @@
+name: CI/CD
+
+# Se déclenche sur chaque pull request (les relecteurs voient les
+# vérifications avant d'approuver) et sur les pushes vers main, qui publient
+# en plus l'image.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+  PYTHON_VERSION: "3.11"
+
+# Annule une exécution en cours si la même branche est repoussée.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ------------------------------------------------------------ 1. tests
+  lint-and-test:
+    name: Qualité et tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Installer les dépendances
+        run: pip install -r requirements-dev.txt
+
+      - name: Ruff (analyse statique de style)
+        run: ruff check app tests scripts --output-format=github
+
+      - name: Ruff (vérification du formatage)
+        run: ruff format --check app tests scripts
+
+      - name: Pytest avec couverture
+        run: pytest --cov=app --cov-report=term-missing --cov-report=xml
+        env:
+          OTEL_TRACES_EXPORTER: none
+
+      - name: Publier le rapport de couverture
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: couverture
+          path: coverage.xml
+          retention-days: 7
+
+  # ------------------------------------------------------------- 2. SAST
+  sast:
+    name: SAST (Bandit, Semgrep, pip-audit)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Installer les scanners
+        run: pip install "bandit[toml,sarif]==1.9.2" pip-audit==2.9.0 semgrep
+
+      - name: Bandit (analyse statique Python)
+        run: |
+          mkdir -p reports
+          bandit -c pyproject.toml -r app -f sarif -o reports/bandit.sarif
+          bandit -c pyproject.toml -r app -f screen
+
+      - name: Semgrep (jeux de règles sécurité)
+        run: semgrep scan --config p/python --config p/security-audit
+             --sarif --output reports/semgrep.sarif --metrics off --error
+        continue-on-error: true
+
+      - name: pip-audit (CVE des dépendances)
+        run: pip-audit -r requirements.txt --progress-spinner off
+
+      # Alimente l'onglet Security du dépôt. Autorisé à échouer pour qu'un
+      # dépôt privé sans Advanced Security n'interrompe pas la chaîne.
+      - name: Envoyer le SARIF Bandit
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        continue-on-error: true
+        with:
+          sarif_file: reports/bandit.sarif
+          category: bandit
+
+      - name: Envoyer le SARIF Semgrep
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        continue-on-error: true
+        with:
+          sarif_file: reports/semgrep.sarif
+          category: semgrep
+
+      - name: Publier les rapports SAST
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapports-sast
+          path: reports/
+          retention-days: 7
