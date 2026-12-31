@@ -27,7 +27,6 @@ def call_api(base: str, method: str, path: str, body: dict | None = None):
         raise ValueError(f"URL non HTTP refusée : {url!r}")
 
     data = json.dumps(body).encode() if body is not None else None
-    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected
     request = urllib.request.Request(  # noqa: S310 - schéma vérifié au-dessus
         url,
         data=data,
@@ -35,6 +34,7 @@ def call_api(base: str, method: str, path: str, body: dict | None = None):
         headers={"Content-Type": "application/json"} if data else {},
     )
     try:
+        # nosemgrep - le schéma est restreint à HTTP(S) par le garde ci-dessus
         with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310
             raw = response.read().decode()
             return response.status, (json.loads(raw) if raw else None)

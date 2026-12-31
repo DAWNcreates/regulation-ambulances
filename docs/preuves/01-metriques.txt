@@ -1,0 +1,40 @@
+# Sortie brute de GET /metrics (extrait), capturee le 2026-12-31T14:07Z
+# Pile Compose locale, apres ~480 requetes generees par scripts/demo.py
+
+# HELP http_requests_total Total number of requests by method, status and handler.
+# TYPE http_requests_total counter
+http_requests_total{handler="/calls",method="GET",status="200"} 106.0
+http_requests_total{handler="/calls",method="POST",status="201"} 156.0
+http_requests_total{handler="/calls/{call_id}",method="GET",status="200"} 57.0
+http_requests_total{handler="/calls/{call_id}/complete",method="POST",status="200"} 34.0
+http_requests_total{handler="/calls/{call_id}/complete",method="POST",status="409"} 17.0
+http_requests_total{handler="/ambulances",method="GET",status="200"} 84.0
+http_requests_total{handler="/calls/{call_id}",method="GET",status="404"} 26.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.0025",method="GET"} 102.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.005",method="GET"} 106.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.01",method="GET"} 106.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.025",method="GET"} 106.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.05",method="GET"} 106.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.1",method="GET"} 106.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.25",method="GET"} 106.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.5",method="GET"} 106.0
+http_request_duration_seconds_bucket{handler="/calls",le="1.0",method="GET"} 106.0
+http_request_duration_seconds_bucket{handler="/calls",le="2.5",method="GET"} 106.0
+http_request_duration_seconds_bucket{handler="/calls",le="5.0",method="GET"} 106.0
+http_request_duration_seconds_bucket{handler="/calls",le="+Inf",method="GET"} 106.0
+http_request_duration_seconds_count{handler="/calls",method="GET"} 106.0
+http_request_duration_seconds_sum{handler="/calls",method="GET"} 0.17148984797859157
+http_request_duration_seconds_bucket{handler="/calls",le="0.0025",method="POST"} 150.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.005",method="POST"} 156.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.01",method="POST"} 156.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.025",method="POST"} 156.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.05",method="POST"} 156.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.1",method="POST"} 156.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.25",method="POST"} 156.0
+http_request_duration_seconds_bucket{handler="/calls",le="0.5",method="POST"} 156.0
+http_request_duration_seconds_bucket{handler="/calls",le="1.0",method="POST"} 156.0
+http_request_duration_seconds_bucket{handler="/calls",le="2.5",method="POST"} 156.0
+http_request_duration_seconds_bucket{handler="/calls",le="5.0",method="POST"} 156.0
+http_request_duration_seconds_bucket{handler="/calls",le="+Inf",method="POST"} 156.0
+http_request_duration_seconds_count{handler="/calls",method="POST"} 156.0
+http_request_duration_seconds_sum{handler="/calls",method="POST"} 0.28984004899939464

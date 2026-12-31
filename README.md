@@ -133,7 +133,7 @@ docker compose up --build
 | Jaeger | <http://localhost:16686> |
 
 Générez du trafic avec `python scripts/demo.py --traffic 200`, puis ouvrez le
-tableau de bord **Ambulance Dispatch - Service Overview** dans Grafana et le
+tableau de bord **Régulation des ambulances — Vue d'ensemble** dans Grafana et le
 service `ambulance-dispatch` dans Jaeger.
 
 Si l'un de ces ports est déjà occupé sur votre machine, copiez
