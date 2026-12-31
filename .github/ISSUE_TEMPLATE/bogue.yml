@@ -1,0 +1,27 @@
+name: Bogue
+description: Quelque chose ne se comporte pas correctement
+title: "[Bogue] : "
+labels: ["bogue"]
+body:
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Comportement attendu
+    validations:
+      required: true
+  - type: textarea
+    id: observe
+    attributes:
+      label: Comportement observé
+      description: Incluez la requête, la réponse et les lignes de journal utiles.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Étapes de reproduction
+      value: |
+        1.
+        2.
+    validations:
+      required: true

@@ -1,0 +1,37 @@
+name: Tâche
+description: Une unité de travail pour le tableau de projet
+title: "[Tâche] : "
+labels: ["tache"]
+body:
+  - type: textarea
+    id: objectif
+    attributes:
+      label: Objectif
+      description: Qu'est-ce qui doit exister une fois cette tâche terminée ?
+      placeholder: Exposer un endpoint /metrics collecté par Prometheus.
+    validations:
+      required: true
+  - type: textarea
+    id: criteres
+    attributes:
+      label: Critères d'acceptation
+      description: Comment un relecteur peut vérifier que c'est terminé.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: dropdown
+    id: domaine
+    attributes:
+      label: Domaine
+      options:
+        - Backend / API
+        - Conteneurisation
+        - CI/CD
+        - Observabilité
+        - Sécurité
+        - Kubernetes
+        - Documentation
+    validations:
+      required: true
