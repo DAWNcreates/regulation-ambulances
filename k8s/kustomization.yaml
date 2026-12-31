@@ -9,6 +9,8 @@ resources:
   - 02-deployment.yaml
   - 03-service.yaml
   - 04-hpa.yaml
+  - 05-pdb.yaml
+  - 06-networkpolicy.yaml
 
 # Pour basculer sur l'image publiée :
 #   kustomize edit set image ambulance-dispatch=ghcr.io/<proprietaire>/<depot>:<tag>

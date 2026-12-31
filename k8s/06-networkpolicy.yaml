@@ -1,0 +1,20 @@
+# N'accepte que le trafic entrant vers le port de l'API. Le trafic sortant
+# reste libre, pour permettre l'envoi des traces à un collecteur.
+# Nécessite un plugin réseau qui applique les NetworkPolicy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ambulance-dispatch
+  namespace: ambulance
+  labels:
+    app.kubernetes.io/name: ambulance-dispatch
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ambulance-dispatch
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: http
