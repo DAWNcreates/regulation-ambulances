@@ -39,6 +39,10 @@ class Ambulance(AmbulanceIn):
     status: UnitStatus = UnitStatus.AVAILABLE
 
 
+class ServiceIn(BaseModel):
+    in_service: bool = Field(description="false : hors service, true : de nouveau disponible")
+
+
 class CallIn(BaseModel):
     patient: str = Field(min_length=2, max_length=64, examples=["M. Ben Salah"])
     location: str = Field(min_length=2, max_length=128, examples=["12 Rue de Rome"])

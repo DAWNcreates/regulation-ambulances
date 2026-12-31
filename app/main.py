@@ -12,6 +12,7 @@ from app.models import (
     Call,
     CallIn,
     Priority,
+    ServiceIn,
     UnitStatus,
 )
 from app.telemetry import get_logger, get_tracer, instrument
@@ -81,6 +82,21 @@ def register_ambulance(payload: AmbulanceIn) -> Ambulance:
 @app.get("/ambulances", tags=["parc"])
 def list_ambulances() -> list[Ambulance]:
     return list(FLEET.values())
+
+
+@app.patch("/ambulances/{ambulance_id}", tags=["parc"])
+def set_in_service(ambulance_id: str, payload: ServiceIn) -> Ambulance:
+    """Met un véhicule hors service (panne, entretien) ou le remet en service."""
+    unit = FLEET.get(ambulance_id)
+    if unit is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "ambulance introuvable")
+    if unit.status is UnitStatus.DISPATCHED:
+        raise HTTPException(status.HTTP_409_CONFLICT, "ambulance en intervention")
+    unit.status = UnitStatus.AVAILABLE if payload.in_service else UnitStatus.OUT_OF_SERVICE
+    log.info("ambulance_modifiee", extra={"indicatif": unit.callsign, "statut": unit.status.value})
+    if payload.in_service:
+        _dispatch_next()
+    return unit
 
 
 @app.post("/calls", status_code=status.HTTP_201_CREATED, tags=["appels"])
