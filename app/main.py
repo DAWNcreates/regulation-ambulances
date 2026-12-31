@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime
+from threading import RLock
 
 from fastapi import FastAPI, HTTPException, status
 
@@ -12,6 +13,7 @@ from app.models import (
     Call,
     CallIn,
     Priority,
+    ServiceIn,
     UnitStatus,
 )
 from app.telemetry import get_logger, get_tracer, instrument
@@ -23,6 +25,9 @@ tracer = get_tracer(__name__)
 # éphémère (voir RAPPORT.md).
 FLEET: dict[str, Ambulance] = {}
 CALLS: dict[str, Call] = {}
+# FastAPI exécute ces routes dans plusieurs threads : sans verrou, deux appels
+# simultanés pourraient réserver la même ambulance.
+LOCK = RLock()
 
 app = FastAPI(title="API de régulation des ambulances", version="1.0.0")
 instrument(app)
@@ -65,16 +70,18 @@ def health() -> dict[str, str]:
 
 @app.get("/ready", tags=["exploitation"], summary="Sonde de disponibilité")
 def ready() -> dict[str, object]:
-    return {"status": "ready", "fleet": len(FLEET), "waiting": len(_waiting())}
+    with LOCK:
+        return {"status": "ready", "fleet": len(FLEET), "waiting": len(_waiting())}
 
 
 @app.post("/ambulances", status_code=status.HTTP_201_CREATED, tags=["parc"])
 def register_ambulance(payload: AmbulanceIn) -> Ambulance:
-    """Ajoute un véhicule au parc, puis lui confie l'appel le plus ancien."""
+    """Ajoute un véhicule au parc, puis lui confie l'appel le plus urgent."""
     unit = Ambulance(id=str(uuid.uuid4()), **payload.model_dump())
-    FLEET[unit.id] = unit
-    log.info("ambulance_enregistree", extra={"indicatif": unit.callsign})
-    _dispatch_next()
+    with LOCK:
+        FLEET[unit.id] = unit
+        log.info("ambulance_enregistree", extra={"indicatif": unit.callsign})
+        _dispatch_next()
     return unit
 
 
@@ -83,13 +90,33 @@ def list_ambulances() -> list[Ambulance]:
     return list(FLEET.values())
 
 
+@app.patch("/ambulances/{ambulance_id}", tags=["parc"])
+def set_in_service(ambulance_id: str, payload: ServiceIn) -> Ambulance:
+    """Met un véhicule hors service (panne, entretien) ou le remet en service."""
+    unit = FLEET.get(ambulance_id)
+    if unit is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "ambulance introuvable")
+    with LOCK:
+        if unit.status is UnitStatus.DISPATCHED:
+            raise HTTPException(status.HTTP_409_CONFLICT, "ambulance en intervention")
+        unit.status = UnitStatus.AVAILABLE if payload.in_service else UnitStatus.OUT_OF_SERVICE
+        log.info(
+            "ambulance_modifiee",
+            extra={"indicatif": unit.callsign, "statut": unit.status.value},
+        )
+        if payload.in_service:
+            _dispatch_next()
+    return unit
+
+
 @app.post("/calls", status_code=status.HTTP_201_CREATED, tags=["appels"])
 def create_call(payload: CallIn) -> Call:
     """Enregistre un appel d'urgence et l'affecte si un véhicule est libre."""
     call = Call(id=str(uuid.uuid4()), created_at=datetime.now(UTC), **payload.model_dump())
-    CALLS[call.id] = call
-    log.info("appel_recu", extra={"appel_id": call.id, "priorite": call.priority.value})
-    _dispatch(call)
+    with LOCK:
+        CALLS[call.id] = call
+        log.info("appel_recu", extra={"appel_id": call.id, "priorite": call.priority.value})
+        _dispatch(call)
     return call
 
 
@@ -117,12 +144,13 @@ def get_call(call_id: str) -> Call:
 def complete_call(call_id: str) -> Call:
     """Clôt un appel, libère son ambulance et la réaffecte à la file."""
     call = get_call(call_id)
-    if call.completed:
-        raise HTTPException(status.HTTP_409_CONFLICT, "appel déjà clôturé")
-    call.completed = True
-    unit = FLEET.get(call.ambulance_id or "")
-    if unit is not None:
-        unit.status = UnitStatus.AVAILABLE
-    log.info("appel_termine", extra={"appel_id": call.id})
-    _dispatch_next()
+    with LOCK:
+        if call.completed:
+            raise HTTPException(status.HTTP_409_CONFLICT, "appel déjà clôturé")
+        call.completed = True
+        unit = FLEET.get(call.ambulance_id or "")
+        if unit is not None:
+            unit.status = UnitStatus.AVAILABLE
+        log.info("appel_termine", extra={"appel_id": call.id})
+        _dispatch_next()
     return call
