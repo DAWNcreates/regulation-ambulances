@@ -1,0 +1,17 @@
+# Tout ce qui n'a pas besoin d'être dans l'image d'exécution.
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.git/
+.github/
+tests/
+k8s/
+observability/
+scripts/
+*.md
+*.pdf
+coverage.xml
+.coverage
+reports/

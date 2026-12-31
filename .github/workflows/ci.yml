@@ -112,3 +112,84 @@ jobs:
           name: rapports-sast
           path: reports/
           retention-days: 7
+
+  # ---------------------------------------------------------- 3. image
+  build:
+    name: Construction et analyse de l'image
+    runs-on: ubuntu-latest
+    needs: [lint-and-test, sast]
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Calculer les tags de l'image
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Construire l'image (chargée localement pour l'analyse)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ambulance-dispatch:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Trivy (vulnérabilités de l'image)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ambulance-dispatch:ci
+          format: sarif
+          output: trivy.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      - name: Envoyer le SARIF Trivy
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        continue-on-error: true
+        with:
+          sarif_file: trivy.sarif
+          category: trivy
+
+      - name: Test de fumée sur l'image
+        run: |
+          docker run -d --name smoke -p 8000:8000 ambulance-dispatch:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/health && break || sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/health | grep -q '"ok"'
+          curl -fsS http://127.0.0.1:8000/metrics | grep -q http_requests_total
+          docker rm -f smoke
+
+      # Publication depuis main uniquement : les builds de PR sont vérifiés
+      # mais jamais publiés.
+      - name: Connexion à GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publier l'image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
