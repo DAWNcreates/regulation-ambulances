@@ -1,0 +1,162 @@
+{
+  "traceID": "b9f5727620c1d91b8f36be41797749d8",
+  "spans": [
+    {
+      "traceID": "b9f5727620c1d91b8f36be41797749d8",
+      "spanID": "ae628d3031ab10ad",
+      "operationName": "POST /calls http send",
+      "references": [
+        {
+          "refType": "CHILD_OF",
+          "traceID": "b9f5727620c1d91b8f36be41797749d8",
+          "spanID": "858e1a0a41080a36"
+        }
+      ],
+      "startTime": 1798726016525197,
+      "duration": 33,
+      "tags": [
+        {
+          "key": "asgi.event.type",
+          "type": "string",
+          "value": "http.response.start"
+        },
+        {
+          "key": "http.status_code",
+          "type": "int64",
+          "value": 201
+        },
+        {
+          "key": "internal.span.format",
+          "type": "string",
+          "value": "otlp"
+        },
+        {
+          "key": "otel.scope.name",
+          "type": "string",
+          "value": "opentelemetry.instrumentation.fastapi"
+        },
+        {
+          "key": "otel.scope.version",
+          "type": "string",
+          "value": "0.67b2"
+        },
+        {
+          "key": "span.kind",
+          "type": "string",
+          "value": "internal"
+        }
+      ],
+      "logs": [],
+      "processID": "p1",
+      "warnings": null
+    },
+    {
+      "traceID": "b9f5727620c1d91b8f36be41797749d8",
+      "spanID": "9395b247c0744238",
+      "operationName": "POST /calls http receive",
+      "references": [
+        {
+          "refType": "CHILD_OF",
+          "traceID": "b9f5727620c1d91b8f36be41797749d8",
+          "spanID": "858e1a0a41080a36"
+        }
+      ],
+      "startTime": 1798726016523620,
+      "duration": 55,
+      "tags": [
+        {
+          "key": "asgi.event.type",
+          "type": "string",
+          "value": "http.request"
+        },
+        {
+          "key": "internal.span.format",
+          "type": "string",
+          "value": "otlp"
+        },
+        {
+          "key": "otel.scope.name",
+          "type": "string",
+          "value": "opentelemetry.instrumentation.fastapi"
+        },
+        {
+          "key": "otel.scope.version",
+          "type": "string",
+          "value": "0.67b2"
+        },
+        {
+          "key": "span.kind",
+          "type": "string",
+          "value": "internal"
+        }
+      ],
+      "logs": [],
+      "processID": "p1",
+      "warnings": null
+    },
+    {
+      "traceID": "b9f5727620c1d91b8f36be41797749d8",
+      "spanID": "7daf2de5759a3071",
+      "operationName": "regulation.affectation",
+      "references": [
+        {
+          "refType": "CHILD_OF",
+          "traceID": "b9f5727620c1d91b8f36be41797749d8",
+          "spanID": "858e1a0a41080a36"
+        }
+      ],
+      "startTime": 1798726016524373,
+      "duration": 130,
+      "tags": [
+        {
+          "key": "appel.id",
+          "type": "string",
+          "value": "52726f04-9ccd-41ab-bb00-5369390bed24"
+        },
+        {
+          "key": "appel.priorite",
+          "type": "string",
+          "value": "critical"
+        },
+        {
+          "key": "internal.span.format",
+          "type": "string",
+          "value": "otlp"
+        },
+        {
+          "key": "otel.scope.name",
+          "type": "string",
+          "value": "app.main"
+        },
+        {
+          "key": "regulation.affectee",
+          "type": "bool",
+          "value": false
+        },
+        {
+          "key": "span.kind",
+          "type": "string",
+          "value": "internal"
+        }
+      ],
+      "logs": [],
+      "processID": "p1",
+      "warnings": null
+    },
+    {
+      "traceID": "b9f5727620c1d91b8f36be41797749d8",
+      "spanID": "40b9c2a4e247efef",
+      "operationName": "POST /calls http send",
+      "references": [
+        {
+          "refType": "CHILD_OF",
+          "traceID": "b9f5727620c1d91b8f36be41797749d8",
+          "spanID": "858e1a0a41080a36"
+        }
+      ],
+      "startTime": 1798726016525533,
+      "duration": 11,
+      "tags": [
+        {
+          "key": "asgi.event.type",
+          "type": "string
