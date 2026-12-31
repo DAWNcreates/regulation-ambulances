@@ -96,12 +96,16 @@ def set_in_service(ambulance_id: str, payload: ServiceIn) -> Ambulance:
     unit = FLEET.get(ambulance_id)
     if unit is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "ambulance introuvable")
-    if unit.status is UnitStatus.DISPATCHED:
-        raise HTTPException(status.HTTP_409_CONFLICT, "ambulance en intervention")
-    unit.status = UnitStatus.AVAILABLE if payload.in_service else UnitStatus.OUT_OF_SERVICE
-    log.info("ambulance_modifiee", extra={"indicatif": unit.callsign, "statut": unit.status.value})
-    if payload.in_service:
-        _dispatch_next()
+    with LOCK:
+        if unit.status is UnitStatus.DISPATCHED:
+            raise HTTPException(status.HTTP_409_CONFLICT, "ambulance en intervention")
+        unit.status = UnitStatus.AVAILABLE if payload.in_service else UnitStatus.OUT_OF_SERVICE
+        log.info(
+            "ambulance_modifiee",
+            extra={"indicatif": unit.callsign, "statut": unit.status.value},
+        )
+        if payload.in_service:
+            _dispatch_next()
     return unit
 
 
