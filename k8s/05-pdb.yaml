@@ -1,0 +1,14 @@
+# Garde au moins un pod actif pendant une maintenance planifiée d'un nœud
+# (`kubectl drain`). Ne protège pas contre une panne imprévue.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ambulance-dispatch
+  namespace: ambulance
+  labels:
+    app.kubernetes.io/name: ambulance-dispatch
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ambulance-dispatch
