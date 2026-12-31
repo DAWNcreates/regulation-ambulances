@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: ambulance
+
+resources:
+  - 00-namespace.yaml
+  - 01-configmap.yaml
+  - 02-deployment.yaml
+  - 03-service.yaml
+  - 04-hpa.yaml
+
+# Pour basculer sur l'image publiée :
+#   kustomize edit set image ambulance-dispatch=ghcr.io/<proprietaire>/<depot>:<tag>
+images:
+  - name: ambulance-dispatch
+    newTag: local
