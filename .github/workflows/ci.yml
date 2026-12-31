@@ -52,6 +52,13 @@ jobs:
         env:
           OTEL_TRACES_EXPORTER: none
 
+      - name: Promtool (configuration et alertes Prometheus)
+        run: |
+          docker run --rm -v "$PWD/observability:/obs:ro" -w /obs \
+            --entrypoint promtool prom/prometheus:v3.1.0 check config prometheus.yml
+          docker run --rm -v "$PWD/observability:/obs:ro" -w /obs \
+            --entrypoint promtool prom/prometheus:v3.1.0 test rules alerts_test.yml
+
       - name: Publier le rapport de couverture
         uses: actions/upload-artifact@v4
         if: always()

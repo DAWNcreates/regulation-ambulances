@@ -4,7 +4,9 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import FastAPI, HTTPException, status
+from prometheus_client import REGISTRY
 
+from app.metrics import RegulationCollector
 from app.models import (
     RANK,
     Ambulance,
@@ -26,6 +28,7 @@ CALLS: dict[str, Call] = {}
 
 app = FastAPI(title="API de régulation des ambulances", version="1.0.0")
 instrument(app)
+REGISTRY.register(RegulationCollector(FLEET, CALLS))
 
 
 def _waiting() -> list[Call]:

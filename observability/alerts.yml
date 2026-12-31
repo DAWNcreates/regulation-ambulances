@@ -1,0 +1,27 @@
+# Alertes visibles dans Prometheus : http://localhost:9090/alerts
+groups:
+  - name: regulation
+    rules:
+      - alert: AppelCritiqueEnAttente
+        expr: sum(regulation_appels_en_attente{priorite="critical"}) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Un appel critique attend une ambulance depuis plus d'une minute"
+
+      - alert: AucuneAmbulanceDisponible
+        expr: sum(regulation_ambulances{statut="available"}) == 0 and sum(regulation_ambulances) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Aucune ambulance n'est disponible depuis 5 minutes"
+
+      - alert: ApiInjoignable
+        expr: up{job="ambulance-dispatch"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus ne parvient plus à joindre l'API"
