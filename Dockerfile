@@ -11,10 +11,16 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 WORKDIR /build
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+# setuptools et wheel ne servent qu'à l'installation : les retirer évite
+# d'embarquer leurs vulnérabilités dans l'image finale.
+RUN pip install -r requirements.txt \
+ && pip uninstall -y setuptools wheel
 
 # ---- étape d'exécution : seulement le venv et l'application --------------
 FROM python:3.11-slim AS runtime
+
+# L'image de base fournit aussi ces outils, inutiles à l'exécution.
+RUN pip uninstall -y setuptools wheel
 
 # Utilisateur sans privilèges : rien dans le service n'exige root, et une
 # exécution en root serait rejetée par les règles de sécurité du cluster.
