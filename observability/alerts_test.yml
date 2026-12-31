@@ -1,0 +1,38 @@
+# Vérification : promtool test rules alerts_test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 30s
+
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'regulation_appels_en_attente{priorite="critical"}'
+        values: "1x20"
+      - series: 'regulation_ambulances{statut="available"}'
+        values: "0x20"
+      - series: 'regulation_ambulances{statut="dispatched"}'
+        values: "2x20"
+      - series: 'up{job="ambulance-dispatch"}'
+        values: "1x20"
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: AppelCritiqueEnAttente
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: AppelCritiqueEnAttente
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: "Un appel critique attend une ambulance depuis plus d'une minute"
+      - eval_time: 6m
+        alertname: AucuneAmbulanceDisponible
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "Aucune ambulance n'est disponible depuis 5 minutes"
+      - eval_time: 6m
+        alertname: ApiInjoignable
+        exp_alerts: []
