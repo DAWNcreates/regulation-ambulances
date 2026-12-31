@@ -250,3 +250,44 @@ jobs:
       - name: Arrêter la cible
         if: always()
         run: docker rm -f dast-target || true
+
+  # -------------------------------------------------- 5. déploiement k8s
+  deploy:
+    name: Déploiement Kubernetes (kind)
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Créer le cluster kind
+        uses: helm/kind-action@v1.10.0
+        with:
+          cluster_name: ambulance
+
+      - name: Charger l'image dans le cluster
+        run: |
+          docker build -t ambulance-dispatch:local .
+          kind load docker-image ambulance-dispatch:local --name ambulance
+
+      - name: Appliquer les manifestes
+        run: kubectl apply -k k8s/
+
+      - name: Attendre le déploiement
+        run: kubectl -n ambulance rollout status deploy/ambulance-dispatch --timeout=180s
+
+      - name: Vérifier le service via un port-forward
+        run: |
+          kubectl -n ambulance port-forward svc/ambulance-dispatch 8080:80 &
+          sleep 5
+          curl -fsS http://127.0.0.1:8080/health | grep -q '"ok"'
+          curl -fsS http://127.0.0.1:8080/ready
+          curl -fsS -X POST http://127.0.0.1:8080/ambulances \
+            -H 'Content-Type: application/json' \
+            -d '{"callsign":"AMB-K8S","base":"Tunis"}'
+
+      - name: Diagnostiquer le cluster en cas d'échec
+        if: failure()
+        run: |
+          kubectl -n ambulance get all
+          kubectl -n ambulance describe pods
+          kubectl -n ambulance logs -l app.kubernetes.io/name=ambulance-dispatch --tail=100

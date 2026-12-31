@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ambulance-config
+  namespace: ambulance
+  labels:
+    app.kubernetes.io/name: ambulance-dispatch
+data:
+  LOG_LEVEL: "INFO"
+  OTEL_SERVICE_NAME: "ambulance-dispatch"
+  SERVICE_VERSION: "1.0.0"
+  # Aucun collecteur n'est déployé dans le cluster : les spans partent sur
+  # stdout et sont lisibles avec `kubectl logs`. Passez à "otlp" avec
+  # OTEL_EXPORTER_OTLP_ENDPOINT pour les envoyer à un service Jaeger/Tempo.
+  OTEL_TRACES_EXPORTER: "console"
