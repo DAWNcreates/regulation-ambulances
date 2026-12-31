@@ -6,16 +6,7 @@ from threading import RLock
 
 from fastapi import FastAPI, HTTPException, status
 
-from app.models import (
-    RANK,
-    Ambulance,
-    AmbulanceIn,
-    Call,
-    CallIn,
-    Priority,
-    ServiceIn,
-    UnitStatus,
-)
+from app.models import RANK, Ambulance, AmbulanceIn, Call, CallIn, Priority, ServiceIn, UnitStatus
 from app.telemetry import get_logger, get_tracer, instrument
 
 log = get_logger(__name__)
@@ -100,10 +91,7 @@ def set_in_service(ambulance_id: str, payload: ServiceIn) -> Ambulance:
         if unit.status is UnitStatus.DISPATCHED:
             raise HTTPException(status.HTTP_409_CONFLICT, "ambulance en intervention")
         unit.status = UnitStatus.AVAILABLE if payload.in_service else UnitStatus.OUT_OF_SERVICE
-        log.info(
-            "ambulance_modifiee",
-            extra={"indicatif": unit.callsign, "statut": unit.status.value},
-        )
+        log.info("ambulance_modifiee", extra={"indicatif": unit.callsign, "statut": unit.status})
         if payload.in_service:
             _dispatch_next()
     return unit
