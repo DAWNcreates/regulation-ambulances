@@ -38,10 +38,14 @@ jobs:
         run: pip install -r requirements-dev.txt
 
       - name: Ruff (analyse statique de style)
-        run: ruff check app tests scripts --output-format=github
+        # `.` plutot qu'une liste de dossiers : scripts/ n'existe pas encore
+        # aux premieres etapes du projet, et nommer un dossier absent fait
+        # echouer ruff avec E902. La configuration de pyproject.toml fixe deja
+        # le perimetre et les exclusions.
+        run: ruff check . --output-format=github
 
       - name: Ruff (vérification du formatage)
-        run: ruff format --check app tests scripts
+        run: ruff format --check .
 
       - name: Pytest avec couverture
         run: pytest --cov=app --cov-report=term-missing --cov-report=xml
@@ -148,7 +152,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Trivy (vulnérabilités de l'image)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ambulance-dispatch:ci
           format: sarif
