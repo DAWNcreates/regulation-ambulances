@@ -27,6 +27,7 @@ def call_api(base: str, method: str, path: str, body: dict | None = None):
         raise ValueError(f"URL non HTTP refusée : {url!r}")
 
     data = json.dumps(body).encode() if body is not None else None
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected
     request = urllib.request.Request(  # noqa: S310 - schéma vérifié au-dessus
         url,
         data=data,

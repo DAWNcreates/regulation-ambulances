@@ -35,59 +35,46 @@ ce que demande le sujet. La conséquence est énoncée honnêtement en §7.
 
 ## 3. Observabilité
 
-**Métriques.** `/metrics` expose `http_requests_total`,
-`http_request_duration_seconds_bucket` (qui alimente les panneaux p95) et
-des compteurs de taille, étiquetés par `handler`, `method` et `status`. Les
-chemins gardent leur forme de gabarit — `/calls/{call_id}`, jamais
-`/calls/8f3a-…` — pour que les identifiants d'appel ne deviennent pas des
-valeurs d'étiquette. Ce détail compte : sans lui, chaque nouvel appel
-créerait une série temporelle et la cardinalité croîtrait sans limite.
+**Métriques.** `/metrics` expose le compteur de requêtes, l'histogramme de
+latence et les tailles, étiquetés par `handler`, `method` et `status`. Les
+chemins gardent leur gabarit — `/calls/{call_id}`, jamais `/calls/8f3a…` —
+sinon chaque identifiant créerait une série temporelle et la cardinalité
+croîtrait sans limite.
 
-**Journaux.** Chaque ligne est un objet JSON unique contenant horodatage,
-niveau, logger, service, version, message, plus les champs structurés passés
-par l'appelant. Le formateur récupère `trace_id` et `span_id` du span actif,
-si bien qu'une trace ouverte dans Jaeger et les lignes de journal qu'elle a
-produites se joignent sur `trace_id`. Les gestionnaires propres à Uvicorn
-sont retirés au démarrage pour que les journaux d'accès soient eux aussi en
-JSON, et non dans un second format différent.
+**Journaux.** Un objet JSON par ligne sur stdout. Le formateur y injecte
+`trace_id` et `span_id` du span actif : une trace ouverte dans Jaeger et les
+lignes qu'elle a produites se joignent sur `trace_id`. Les gestionnaires
+d'Uvicorn sont remplacés au démarrage pour que les journaux d'accès soient
+dans le même format.
 
-**Traces.** FastAPI est instrumenté automatiquement : un span serveur par
-requête, avec propagation W3C `traceparent`. S'y ajoute un span manuel
-`regulation.affectation` portant `appel.priorite` et `regulation.affectee` —
-une trace montre ainsi non seulement que la régulation s'est exécutée, mais
-pourquoi elle a affecté un véhicule ou mis l'appel en attente. L'exportateur
-se choisit avec la variable standard `OTEL_TRACES_EXPORTER`.
+**Traces.** FastAPI est instrumenté automatiquement (un span serveur par
+requête, propagation W3C), avec en plus un span manuel `regulation.affectation`
+portant `appel.priorite` et `regulation.affectee` : la trace montre non
+seulement que la régulation a tourné, mais pourquoi elle a affecté ou mis en
+attente. L'exportateur se choisit via `OTEL_TRACES_EXPORTER`.
 
-Un tableau de bord Grafana de sept panneaux (débit et p95 par endpoint,
-répartition des codes de statut, taux d'erreur, totaux) est provisionné
-depuis les sources dans `observability/` : il existe en tant que code, pas
-en tant que clics dans une interface.
+Un tableau de bord Grafana de sept panneaux est provisionné depuis les sources
+du dépôt : il existe en tant que code, pas en tant que clics.
 
 ## 4. Sécurité
 
-Cinq scanners, sur quatre couches différentes :
-
 | Couche | Outil | Résultat |
 |---|---|---|
-| Code source Python | Bandit | Propre (code de sortie 0) |
-| Motifs / OWASP | Semgrep `p/python`, `p/security-audit` | Exécuté en CI, SARIF vers l'onglet Security |
+| Code source | Bandit | Propre |
+| Motifs / OWASP | Semgrep | Exécuté en CI, SARIF vers l'onglet Security |
 | Dépendances | pip-audit | Aucune vulnérabilité connue |
-| Image conteneur | Trivy (HIGH/CRITICAL) | Exécuté à chaque build |
-| API en fonctionnement | OWASP ZAP `zap-api-scan` | Exécuté contre le conteneur vivant |
+| Image | Trivy (HIGH/CRITICAL) | Bloquant depuis la PR #18 |
+| API en marche | OWASP ZAP | Exécuté contre le conteneur vivant |
 
-L'analyse DAST est pilotée par le propre `/openapi.json` du service plutôt
-que par un robot d'exploration : chaque endpoint documenté est sondé, y
-compris les corps POST qu'un robot ne saurait pas construire. Le réglage des
-règles est dans `.zap/rules.tsv`, et chacune des quatre exclusions porte une
-raison écrite ; aucune règle n'est désactivée en bloc.
+L'analyse DAST part du `/openapi.json` du service plutôt que d'un robot
+d'exploration : tous les endpoints documentés sont sondés, y compris les corps
+POST qu'un robot ne saurait pas construire. Chacune des exclusions de
+`.zap/rules.tsv` porte sa raison écrite.
 
-Durcissement du déploiement : utilisateur sans privilèges (uid 1001),
-système de fichiers racine en lecture seule, toutes les capacités Linux
-abandonnées, `allowPrivilegeEscalation: false`,
-`seccompProfile: RuntimeDefault`, versions de dépendances figées et aucun
-secret dans le dépôt. La publication d'image utilise le `GITHUB_TOKEN`
-intégré vers GHCR : aucun identifiant de registre de longue durée n'a donc à
-être stocké.
+Durcissement : utilisateur sans privilèges (uid 1001), racine en lecture seule,
+capacités Linux abandonnées, `allowPrivilegeEscalation: false`, dépendances
+figées, aucun secret dans le dépôt. La publication utilise le `GITHUB_TOKEN`
+intégré, donc aucun identifiant de registre n'est stocké.
 
 ## 5. Chaîne CI/CD
 
@@ -97,17 +84,14 @@ lint-and-test ─┐
 sast ──────────┘                                  └─> deploy (kind + vérif)
 ```
 
-1. **lint-and-test** — Ruff (style et formatage), pytest avec couverture.
-2. **sast** — Bandit, Semgrep, pip-audit ; SARIF vers l'onglet Security.
-3. **build** — construction multi-étapes, analyse Trivy, puis un test de
-   fumée qui démarre réellement le conteneur et vérifie que `/health` et
-   `/metrics` répondent. L'image n'est poussée vers GHCR que sur `main`.
-4. **dast** — démarre le conteneur, injecte un véhicule et un appel pour que
-   les réponses ne soient pas vides, puis lance l'analyse ZAP.
-5. **deploy** — crée un cluster kind, charge l'image, applique `k8s/`, attend
-   le déploiement et vérifie le service via un port-forward. En cas d'échec,
-   l'état des pods et leurs journaux sont affichés : un build rouge
-   s'explique de lui-même.
+Cinq jobs, détaillés dans le README. Deux choix méritent d'être signalés. Le
+job `build` ne se contente pas de construire l'image : il la démarre et vérifie
+que `/health` et `/metrics` répondent, car une image qui compile n'est pas une
+image qui fonctionne. Et l'image n'est poussée vers GHCR que depuis `main` :
+les constructions de pull request sont vérifiées mais jamais publiées.
+
+En cas d'échec du déploiement, le job affiche l'état des pods et leurs
+journaux, pour qu'une CI rouge s'explique d'elle-même.
 
 ## 6. Déploiement Kubernetes
 
@@ -131,50 +115,40 @@ pour l'espace de travail de Python.
 
 ## 8. Enseignements
 
-Les bogues les plus utiles ont été ceux que l'outillage a trouvés, pas ceux
-que j'avais anticipés. Quatre méritent d'être cités.
+Les bogues les plus utiles ont été ceux que l'outillage a trouvés, pas ceux que
+j'avais anticipés.
 
-D'abord, trois tests échouaient sur un `KeyError: 'id'` déroutant qui
-ressemblait à un endpoint cassé. Il n'en était rien :
-`patient: str = Field(min_length=2)` faisait exactement son travail et
-renvoyait `422` pour les noms d'un seul caractère de mes données de test.
-Le test avait tort, l'application avait raison — bon argument pour vérifier
-le code de statut avant d'aller chercher une clé dans le corps de réponse.
+**Un test faux accuse le code.** Trois tests échouaient sur un `KeyError: 'id'`
+qui ressemblait à un endpoint cassé. En réalité `Field(min_length=2)` faisait
+son travail et renvoyait `422` pour des noms d'un seul caractère dans mes
+données de test. Vérifier le code de statut avant de lire le corps de la
+réponse aurait montré le problème tout de suite.
 
-Ensuite, le processeur de spans OpenTelemetry tourne sur un fil d'arrière-plan
-et, sous pytest, tentait d'écrire sur une sortie standard déjà fermée par le
-lanceur de tests, produisant un mur d'erreurs après chaque exécution verte.
-Plutôt que de le faire taire, j'ai fait respecter à `configure_tracing()` la
-variable standard `OTEL_TRACES_EXPORTER`, positionnée à `none` dans
-`conftest.py`. Le contournement est devenu une fonctionnalité : le même
-commutateur choisit l'exportateur console pour un `uvicorn` nu et OTLP sous
-Compose.
+**Un contournement peut devenir une fonctionnalité.** Le processeur de spans
+OpenTelemetry écrivait, depuis un fil d'arrière-plan, sur une sortie que pytest
+avait déjà fermée. Plutôt que de le faire taire, j'ai fait respecter la
+variable standard `OTEL_TRACES_EXPORTER`. Le même commutateur choisit
+maintenant la console pour un `uvicorn` nu, OTLP sous Compose et rien du tout
+en test.
 
-Troisièmement, `readOnlyRootFilesystem: true` n'est pas gratuit : Python a
-besoin d'écrire quelque part, et le conteneur refuse de démarrer sans `/tmp`
-inscriptible. La leçon générale est que chaque réglage de durcissement a un
-coût ailleurs, et que la seule façon de le trouver est d'exécuter réellement
-le système.
-
-Quatrièmement, et c'est celui que j'aurais livré sans le voir : le panneau
-p95 de Grafana annonçait **95 ms pour chaque endpoint**. La requête était
-correcte ; les données ne l'étaient pas. `prometheus-fastapi-instrumentator`
-fixe par défaut les tranches de latence par endpoint à `(0.1, 0.5, 1)` :
-sur un service qui répond en ~4 ms, toutes les requêtes tombent dans la
-première tranche et `histogram_quantile` se contente d'interpoler jusqu'à
-~95 ms. Diviser `_sum` par `_count` a donné la vraie moyenne, 4,2 ms, et
-révélé le mensonge. Après avoir fixé des tranches couvrant 2,5 ms à 5 s, le
-p95 affiche 4,8 ms. La leçon : une métrique peut être présente, collectée et
-tracée, et rester fausse ; un panneau de tableau de bord mérite d'être
+**Une métrique peut être fausse tout en étant présente.** Le panneau p95
+annonçait 95 ms pour chaque endpoint. La requête était correcte, les données
+non : les tranches par défaut (`0.1, 0.5, 1`) sont trop grossières pour un
+service qui répond en 4 ms, donc tout tombait dans la première et le quantile
+interpolait. `_sum / _count` a donné la vraie moyenne et révélé l'erreur ;
+après correction des tranches, le p95 affiche 4,8 ms. Un panneau mérite d'être
 recoupé avec une valeur obtenue autrement.
 
-Changer ces bornes m'a aussi appris quelque chose sur Prometheus : la
-disposition des tranches fait partie de l'identité de la série. Pendant une
-fenêtre de calcul après le changement, ancien et nouveau schémas se mélangent
-et le quantile est inexploitable. Cela se corrige seul quand les anciennes
-séries sortent de la fenêtre.
+**Le durcissement a un coût ailleurs.** `readOnlyRootFilesystem: true` empêche
+le conteneur de démarrer tant que `/tmp` n'est pas monté en `emptyDir`. De
+même, rendre les scans bloquants a immédiatement arrêté la chaîne sur quatre
+CVE HIGH présentes dans l'image depuis le début : le scan ne les avait pas
+créées, il les avait seulement signalées sans bloquer.
 
-Plus largement, le budget de lignes a été une contrainte de conception, pas
-une gêne. Il a forcé la couche d'état à rester un dictionnaire et poussé
-l'observabilité dans son propre module — ce qui se trouve être la bonne
-séparation de toute façon.
+Enfin, la revue par les pairs a trouvé ce que la CI ne pouvait pas voir : deux
+pull requests correctes séparément se sont fusionnées sans conflit, en
+réintroduisant une condition de course qu'aucun test ne couvrait.
+
+Plus largement, le budget de 150 lignes a été une contrainte de conception
+utile : il a maintenu la couche d'état dans un dictionnaire et poussé
+l'observabilité dans son propre module.

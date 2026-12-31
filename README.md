@@ -5,9 +5,9 @@ selon la priorité de triage, construite de bout en bout avec les pratiques
 DevOps : conteneurisation, CI/CD, observabilité, analyses de sécurité et
 déploiement Kubernetes.
 
-[![CI/CD](https://github.com/PROPRIETAIRE/DEPOT/actions/workflows/ci.yml/badge.svg)](https://github.com/PROPRIETAIRE/DEPOT/actions/workflows/ci.yml)
+[![CI/CD](https://github.com/DAWNcreates/regulation-ambulances/actions/workflows/ci.yml/badge.svg)](https://github.com/DAWNcreates/regulation-ambulances/actions/workflows/ci.yml)
 
-> Remplacez `PROPRIETAIRE/DEPOT` dans le badge ci-dessus par votre chemin
+> Remplacez `DAWNcreates/regulation-ambulances` dans le badge ci-dessus par votre chemin
 > GitHub une fois le dépôt créé.
 
 ---
@@ -102,8 +102,8 @@ Documentation interactive : <http://localhost:8000/docs>
 
 ```bash
 pytest                                   # 12 tests, rapport de couverture
-ruff check app tests scripts             # analyse de style
-ruff format --check app tests scripts    # formatage
+ruff check .                             # analyse de style
+ruff format --check .                    # formatage
 bandit -c pyproject.toml -r app          # SAST
 pip-audit -r requirements.txt            # CVE des dépendances
 ```
@@ -306,7 +306,7 @@ sast ──────────┘                                  └─> 
    et vérifie le service via un port-forward. En cas d'échec, l'état des pods
    et leurs journaux sont affichés.
 
-L'image publiée arrive sur `ghcr.io/PROPRIETAIRE/DEPOT:latest`. GHCR ne
+L'image publiée arrive sur `ghcr.io/dawncreates/regulation-ambulances:latest`. GHCR ne
 demande aucun secret supplémentaire : le `GITHUB_TOKEN` intégré suffit. Pour
 utiliser Docker Hub, ajoutez les secrets `DOCKERHUB_USERNAME` /
 `DOCKERHUB_TOKEN` et changez le registre dans le bloc `env` du workflow.
