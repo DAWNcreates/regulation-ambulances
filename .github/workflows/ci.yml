@@ -152,7 +152,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Trivy (vulnérabilités de l'image)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ambulance-dispatch:ci
           format: sarif
