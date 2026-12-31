@@ -149,6 +149,13 @@ Enfin, la revue par les pairs a trouvé ce que la CI ne pouvait pas voir : deux
 pull requests correctes séparément se sont fusionnées sans conflit, en
 réintroduisant une condition de course qu'aucun test ne couvrait.
 
+L'échange a compté quatre relectures croisées. Marwa a relu les PR #2, #4 et
+#12 ; ses remarques sur la concurrence et sur les scans non bloquants ont
+donné les PR #17 et #18. Sahar a relu la PR #22, en relevant un risque de
+double enregistrement du collecteur au rechargement du module, une lecture de
+l'état hors du verrou introduit par la PR #17, et un seuil d'alerte d'une
+minute discutable pour un appel critique.
+
 Plus largement, le budget de 150 lignes a été une contrainte de conception
 utile : il a maintenu la couche d'état dans un dictionnaire et poussé
 l'observabilité dans son propre module.
